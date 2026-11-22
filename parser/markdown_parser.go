@@ -34,7 +34,7 @@ func ParseMarkdownToHtml(ctx context.Context, sourceMDPath string) (string, erro
 		mdInputfile = StripFrontMatter(ctx, mdInputfile)
 	}
 	// create markdown parser with extensions
-	extensions := parser.CommonExtensions | parser.AutoHeadingIDs | parser.NoEmptyLineBeforeBlock | parser.SuperSubscript | parser.Includes
+	extensions := (parser.CommonExtensions &^ parser.MathJax) | parser.AutoHeadingIDs | parser.NoEmptyLineBeforeBlock | parser.SuperSubscript | parser.Includes | parser.OrderedListStart
 	p := parser.NewWithExtensions(extensions)
 	doc := p.Parse(mdInputfile)
 	rewriteMdLinksToHtml(doc)
@@ -106,7 +106,7 @@ func ExtractHeadingInMarkdown(ctx context.Context, sourceMDPath string) (string,
 	}
 
 	// Configure parser extensions
-	extensions := parser.CommonExtensions |
+	extensions := (parser.CommonExtensions &^ parser.MathJax) |
 		parser.AutoHeadingIDs |
 		parser.NoEmptyLineBeforeBlock |
 		parser.SuperSubscript |
