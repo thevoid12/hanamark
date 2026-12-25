@@ -273,8 +273,32 @@ func ParseFiles(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	// parse the list template
 	var rssFeedItems []*feeds.Item
+	// rss: every page (not only list page entries) that resolves to rss=true goes into one merged feed.
+	// this has to run before the list pages are rendered: rendering rewrites DestPageDir of the
+	// pages in a list so it is relative to that list page, which would break the feed urls.
+	if viper.GetBool("rss.isRssEnabled") {
+		var rssMetas []*model.PageMeta
+		for _, c := range rssCandidates {
+			enabled, rssErr := resolveRss(ctx, c.meta, c.folder, indexFmMap)
+			if rssErr != nil {
+				return rssErr
+			}
+			if enabled {
+				rssMetas = append(rssMetas, c.meta)
+			}
+		}
+		rssMetas = SortAndLimitRss(rssMetas, viper.GetInt("rss.rssLimit"))
+		for _, line := range AutoRssUpdateWarnings(rssMetas) {
+			fmt.Println(line)
+			l.Warn(line)
+		}
+		rssFeedItems, err = GetRssFeedItems(rssMetas)
+		if err != nil {
+			return err
+		}
+	}
+	// parse the list template
 	newfolderMetaMap := make(map[string][]*model.PageMeta) // key is the folder
 
 	// distribute files and sub-list-pages to their closest parent list page
@@ -391,28 +415,6 @@ func ParseFiles(ctx context.Context) error {
 			l.Sugar().Warn("indexHomepageHtml page not found, skipping: " + pageName)
 		} else {
 			l.Info("index.html generated from indexHomepageHtml page: " + pageName)
-		}
-	}
-	// rss: every page (not only list page entries) that resolves to rss=true goes into one merged feed
-	if viper.GetBool("rss.isRssEnabled") {
-		var rssMetas []*model.PageMeta
-		for _, c := range rssCandidates {
-			enabled, rssErr := resolveRss(ctx, c.meta, c.folder, indexFmMap)
-			if rssErr != nil {
-				return rssErr
-			}
-			if enabled {
-				rssMetas = append(rssMetas, c.meta)
-			}
-		}
-		rssMetas = SortAndLimitRss(rssMetas, viper.GetInt("rss.rssLimit"))
-		for _, line := range AutoRssUpdateWarnings(rssMetas) {
-			fmt.Println(line)
-			l.Warn(line)
-		}
-		rssFeedItems, err = GetRssFeedItems(rssMetas)
-		if err != nil {
-			return err
 		}
 	}
 	// the feed is always written when rss is enabled, an empty result gives a valid empty channel

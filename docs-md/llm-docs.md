@@ -38,7 +38,8 @@ created_on: 2024-01-15    # Required for single pages
 tags: ["tag1", "tag2"]    # Optional
 draft: true               # Exclude from build
 template: "custom.html"   # Override template
-rss: true                 # for _index.md only ie on list pages
+rss: true                 # include in rss. works on _index.md (whole section) and on single pages; closest level wins
+rss_update: -1            # re-announce an old page in rss: a date, or -1 = follow updated date
 ---
 
 TEMPLATE VARIABLES:
@@ -163,7 +164,9 @@ Complete config.json with all options:
     "authorName": "Your Name",
     "authorEmailID": "you@example.com",
     "rssOutputName": "feed.xml",
-    "rssLimit": -1
+    "rssLimit": -1,
+    "updateTitleFormat": "[updated: {{.Date}}] {{.Title}}",
+    "updateDateFormat": "2006-01-02"
   },
   "tags": true,
   "sortFilesByCreatedOn": true,
