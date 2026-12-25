@@ -41,3 +41,9 @@ func resolveRss(ctx context.Context, meta *model.PageMeta, folder string, indexF
 		dir = parent
 	}
 }
+
+// rssCandidate is a rendered page plus the source folder it lives in.
+type rssCandidate struct {
+	meta   *model.PageMeta
+	folder string
+}

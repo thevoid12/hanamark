@@ -6,7 +6,8 @@ import (
 	"hanamark/model"
 	"hanamark/util"
 	"path/filepath"
-	"sort"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/gorilla/feeds"
@@ -45,7 +46,26 @@ func GetRssFeed() (feed *feeds.Feed, err error) {
 	return feed, nil
 }
 
-// gets the list of files as rss formatted from the file meta
+// SortAndLimitRss orders the merged candidates by feed date, newest first, and applies
+// the limit once. A limit of 0 or below (missing or -1 in config) means no limit.
+// Ties are broken by destination path so the output is deterministic.
+func SortAndLimitRss(metaList []*model.PageMeta, limit int) []*model.PageMeta {
+	sorted := make([]*model.PageMeta, len(metaList))
+	copy(sorted, metaList)
+	slices.SortStableFunc(sorted, func(a, b *model.PageMeta) int {
+		// newest first; TODO(checkpoint 8): feed date (rss_update aware)
+		if c := b.CreatedDate.Compare(a.CreatedDate); c != 0 {
+			return c
+		}
+		return strings.Compare(a.DestPageDir, b.DestPageDir)
+	})
+	if limit > 0 && limit < len(sorted) {
+		sorted = sorted[:limit]
+	}
+	return sorted
+}
+
+// gets the list of files as rss formatted from the file meta. Expects the list to be sorted and limited already.
 func GetRssFeedItems(metaList []*model.PageMeta) ([]*feeds.Item, error) {
 	items := []*feeds.Item{}
 	link := viper.GetString("rss.link")
@@ -53,18 +73,7 @@ func GetRssFeedItems(metaList []*model.PageMeta) ([]*feeds.Item, error) {
 		return nil, errors.New("link of the root page of your blog is mandatory to config to setup rss")
 	}
 
-	sorted := make([]*model.PageMeta, len(metaList))
-	copy(sorted, metaList)
-	sort.Slice(sorted, func(i, j int) bool {
-		return sorted[i].CreatedDate.After(sorted[j].CreatedDate)
-	})
-
-	rssLimit := viper.GetInt("rss.rssLimit")
-	if rssLimit > 0 && rssLimit < len(sorted) {
-		sorted = sorted[:rssLimit]
-	}
-
-	for _, meta := range sorted {
+	for _, meta := range metaList {
 		joinedLink, err := util.JoinURL(link, util.CleanURLPath(meta.DestPageDir))
 		if err != nil {
 			return nil, err
