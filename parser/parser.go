@@ -546,6 +546,11 @@ func parseMarkDownFile(ctx context.Context, path, baseFiledir string, info os.Fi
 			return nil, err
 		}
 
+		rssUpdate, err := ParseRssUpdate(ctx, path, fm, createdOn, lastModfiedTime, time.Now())
+		if err != nil {
+			return nil, err
+		}
+
 		// Generate markdown with file links
 		generatedHtml, err := ParseMarkdownToHtml(ctx, path)
 		if err != nil {
@@ -600,6 +605,7 @@ func parseMarkDownFile(ctx context.Context, path, baseFiledir string, info os.Fi
 			BaseFile:       baseFiledir,
 			FrontMatterMap: fm,
 			Rss:            rssFlag,
+			RssUpdate:      rssUpdate,
 		}
 		err = tmplt.RenderTemplate(ctx, meta, templatePath, diskPath)
 		if err != nil {
