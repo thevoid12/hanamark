@@ -117,7 +117,7 @@ func FrontMatterValidator(ctx context.Context, filePath string, fm map[string]an
 	return true, v, nil
 }
 
-// ParseRssFlag reads the page-level `rss` key. Absent means false.
+// ParseRssFlag reads the page-level rss key. Absent means false.
 // A value that is not a boolean is a build error naming the file.
 func ParseRssFlag(ctx context.Context, path string, fm map[string]any) (bool, error) {
 	isPresent, val, err := FrontMatterValidator(ctx, path, fm, model.RSS)
@@ -181,4 +181,15 @@ func ParseRssUpdate(ctx context.Context, path string, fm map[string]any, created
 		return time.Time{}, nil // not announced until that day
 	}
 	return date, nil
+}
+
+// isRssUpdateAuto reports whether rss_update is set to -1 (int or string), i.e. follows the updated date.
+func isRssUpdateAuto(fm map[string]any) bool {
+	switch v := fm[strings.ToLower(string(model.RSS_UPDATE))].(type) {
+	case int:
+		return v == -1
+	case string:
+		return strings.TrimSpace(v) == "-1"
+	}
+	return false
 }

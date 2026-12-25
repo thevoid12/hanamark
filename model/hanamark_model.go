@@ -21,8 +21,8 @@ type PageMeta struct {
 
 // Defaults for the updated rss item. Both can be overridden in config.json under "rss".
 const (
-	DefaultRssUpdateTitleFormat = "[updated: {date}] {title}" // rss.updateTitleFormat; placeholders: {title}, {date}
-	DefaultRssUpdateDateFormat  = "2006-01-02"                // rss.updateDateFormat; go time layout
+	DefaultRssUpdateTitleFormat = "[updated: {{.Date}}] {{.Title}}" // rss.updateTitleFormat; a go text/template with {{.Title}} and {{.Date}}
+	DefaultRssUpdateDateFormat  = "2006-01-02"                      // rss.updateDateFormat; go time layout
 )
 
 type ListPage struct {

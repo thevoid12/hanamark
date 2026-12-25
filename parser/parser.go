@@ -406,6 +406,10 @@ func ParseFiles(ctx context.Context) error {
 			}
 		}
 		rssMetas = SortAndLimitRss(rssMetas, viper.GetInt("rss.rssLimit"))
+		for _, line := range AutoRssUpdateWarnings(rssMetas) {
+			fmt.Println(line)
+			l.Warn(line)
+		}
 		rssFeedItems, err = GetRssFeedItems(rssMetas)
 		if err != nil {
 			return err
