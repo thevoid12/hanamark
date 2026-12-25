@@ -24,8 +24,10 @@ import (
 //	},
 //
 // RSS base feed. which is added as part of config if enabled
-func GetRssFeed() (feed *feeds.Feed, err error) {
-	now := time.Now()
+//
+// newest is the date of the newest item. It is used for pubDate and lastBuildDate so
+// rebuilding without a change gives an identical feed. The zero time omits both elements.
+func GetRssFeed(newest time.Time) (feed *feeds.Feed, err error) {
 	isRssEnabled := viper.GetBool("rss.isRssEnabled")
 	if !isRssEnabled {
 		return nil, errors.New("rss not enabled in config")
@@ -40,7 +42,8 @@ func GetRssFeed() (feed *feeds.Feed, err error) {
 		Link:  &feeds.Link{Href: link},
 		// Description: "discussion about tech, footie, photos",
 		Author:  &feeds.Author{Name: viper.GetString("rss.authorName"), Email: viper.GetString("rss.authorEmailID")},
-		Created: now,
+		Created: newest,
+		Updated: newest,
 	}
 
 	return feed, nil
@@ -63,6 +66,17 @@ func SortAndLimitRss(metaList []*model.PageMeta, limit int) []*model.PageMeta {
 		sorted = sorted[:limit]
 	}
 	return sorted
+}
+
+// newestRssDate returns the date of the newest item, or the zero time for an empty feed.
+func newestRssDate(items []*feeds.Item) time.Time {
+	var newest time.Time
+	for _, it := range items {
+		if it.Created.After(newest) {
+			newest = it.Created
+		}
+	}
+	return newest
 }
 
 // gets the list of files as rss formatted from the file meta. Expects the list to be sorted and limited already.

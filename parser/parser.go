@@ -411,10 +411,10 @@ func ParseFiles(ctx context.Context) error {
 			return err
 		}
 	}
-	if len(rssFeedItems) > 0 {
-		// parse rss for the list
+	// the feed is always written when rss is enabled, an empty result gives a valid empty channel
+	if viper.GetBool("rss.isRssEnabled") {
 		var feed *feeds.Feed
-		feed, err = GetRssFeed()
+		feed, err = GetRssFeed(newestRssDate(rssFeedItems))
 		if err != nil {
 			return err
 		}

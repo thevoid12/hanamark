@@ -2,7 +2,10 @@ package parser
 
 import (
 	"fmt"
+	"github.com/gorilla/feeds"
+	"github.com/spf13/viper"
 	"hanamark/model"
+	"strings"
 	"testing"
 	"time"
 )
@@ -52,5 +55,37 @@ func TestSortAndLimitRssTieBreak(t *testing.T) {
 	}, 0)
 	if got[0].DestPageDir != "a.html" {
 		t.Errorf("ties should sort by path, got %s first", got[0].DestPageDir)
+	}
+}
+
+func TestGetRssFeedEmptyAndLastBuildDate(t *testing.T) {
+	viper.Set("rss.isRssEnabled", true)
+	viper.Set("rss.link", "https://example.com")
+	defer viper.Reset()
+
+	// empty feed is valid xml and has no build date
+	feed, err := GetRssFeed(newestRssDate(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := feed.ToRss()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "<channel>") || strings.Contains(out, "<item>") || strings.Contains(out, "lastBuildDate") {
+		t.Errorf("unexpected empty feed:\n%s", out)
+	}
+
+	// lastBuildDate is the newest item date, never the build time
+	d1 := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)
+	d2 := time.Date(2026, 5, 9, 0, 0, 0, 0, time.UTC)
+	items := []*feeds.Item{{Created: d1}, {Created: d2}}
+	feed, err = GetRssFeed(newestRssDate(items))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, _ = feed.ToRss()
+	if !strings.Contains(out, "<lastBuildDate>Sat, 09 May 2026") {
+		t.Errorf("lastBuildDate should be newest item date:\n%s", out)
 	}
 }
