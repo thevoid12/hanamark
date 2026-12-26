@@ -37,8 +37,34 @@ ogImage: "/static/images/opengraph-guide.png"
 | `rss_update` | date or `-1` | Re-announce an already published page in the RSS feed on that date. `-1` follows the updated date (`updated_on`, else file modification time). See [RSS Feed](/docs/rss.html) | No |
 | `title` | string | Custom title for document (overrides H1) | No |
 | `description` | string | Description for meta tags (OpenGraph, Twitter) | No |
-| `ogImage` | string | Custom image URL for social media previews | No |
+| `ogImage` | string | Image for social media previews (`og:image` and `twitter:image`). Write a path relative to the page, exactly like a markdown image, and Hanamark uses its optimized PNG/JPG. A root path (`/static/x.png`) or a full `https://` URL is used as is. See [ogImage](#ogimage) | No |
 | `first_image_preset` | string | Set to `banner` to opt the page's first Markdown image into the banner image preset (eager loading, high fetch priority). Any other value, or omitting the field, uses the default `content` preset | No |
+
+## ogImage
+
+By default every page uses `site.image` for its social preview. Set `ogImage` to give a page its own:
+
+```markdown
+---
+ogImage: "../../assets/images/blogs/7.jpg"
+---
+```
+
+The path is written the same way as an image in the post, so you can copy it from the markdown. Hanamark resolves it from the markdown file, runs it through [image optimization](/docs/image-optimization.html), and uses the largest PNG or JPG version up to 1200px wide. Smaller images are not enlarged. WebP is avoided on purpose, because some social crawlers ignore it.
+
+| Value | Result |
+|-------|--------|
+| `../../assets/images/x.png` (relative) | Optimized PNG/JPG, up to 1200px wide |
+| `/static/images/x.png` (starts with `/`) | Used as is, not processed |
+| `https://example.com/x.png` | Used as is |
+| not set, or file not found | `site.image` from `config.json` (a warning is logged if the file is not found) |
+
+Notes:
+
+- If the image cannot be decoded (for example an AVIF file named `.png`), Hanamark uses the original file and logs a warning. Social sites will not show formats they do not support, so use a real PNG or JPG.
+- X crops previews to 2:1, Facebook and LinkedIn to about 1.91:1, so keep the important part of the image in the middle. X needs at least 300x157.
+- Facebook, LinkedIn and X cache previews by URL. After changing an image, refresh the cache with the Facebook Sharing Debugger or LinkedIn Post Inspector.
+- This needs a custom `_opengraph.html` to read the new `.OgImage` value. The template that `hanamark init` creates already does.
 
 ## rss and rss_update
 
