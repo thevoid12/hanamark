@@ -273,9 +273,11 @@ Override site defaults using frontmatter:
 ```yaml
 ---
 description: "Custom description for this page"
-ogImage: "/static/images/custom-og.png"
+ogImage: "../../assets/images/my-post/cover.png"
 ---
 ```
+
+`ogImage` can be a relative path (written like a markdown image, and optimized by Hanamark), a root path like `/static/images/custom-og.png`, or a full URL.
 
 See [Front Matter](/docs/front-matter.html) for all available fields
 

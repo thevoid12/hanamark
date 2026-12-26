@@ -16,6 +16,7 @@ type PageMeta struct {
 	BaseFile       string         // base file is the index file for each subfiles if exists or the root file itself eg blogs.html,index.html,projects.html etc
 	Tags           []*Tag
 	Rss            bool      // page-level `rss` frontmatter value, same semantics as rss in _index.md
+	OgImage        string    // url path of the social preview image (og:image, twitter:image); empty means use site.image
 	RssUpdate      time.Time // effective rss_update date; zero value means the page is not re-announced
 }
 
@@ -46,6 +47,7 @@ const (
 	UPDATED_ON         FrontMatterKey = "updated_on"         // date at which the md file was last updated; falls back to created_on when absent
 	RSS                FrontMatterKey = "rss"                // rss support
 	RSS_UPDATE         FrontMatterKey = "rss_update"         // re-announce an already published page in rss: a date, or -1 to follow the updated date
+	OG_IMAGE           FrontMatterKey = "ogimage"            // social preview image: a relative path like a markdown image (resolved and optimized), a root path or a full url
 	TITLE              FrontMatterKey = "title"              // custom title for blogs (using this title overwrites the actual generated title in list pages of blogs)
 	FIRST_IMAGE_PRESET FrontMatterKey = "first_image_preset" // set to "banner" to opt the page's first markdown image into the banner image preset; any other value (or absence) uses the default content preset
 )

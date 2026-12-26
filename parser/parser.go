@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"hanamark/imageproc"
 	logs "hanamark/logger"
 	"hanamark/model"
 	tmplt "hanamark/template"
@@ -557,6 +558,17 @@ func parseMarkDownFile(ctx context.Context, path, baseFiledir string, info os.Fi
 			return nil, err
 		}
 
+		ogImage := ""
+		if ok, v, ogErr := FrontMatterValidator(ctx, path, fm, model.OG_IMAGE); ogErr != nil {
+			return nil, ogErr
+		} else if ok {
+			if s, isStr := v.(string); isStr {
+				ogImage = imageproc.ResolveOgImage(ctx, path, s, viper.GetString("filepath.mdAssetsDestPath"))
+			} else {
+				l.Sugar().Errorf("ogImage value in frontmatter is not a string for path: %s", path)
+			}
+		}
+
 		// Generate markdown with file links
 		generatedHtml, err := ParseMarkdownToHtml(ctx, path)
 		if err != nil {
@@ -611,6 +623,7 @@ func parseMarkDownFile(ctx context.Context, path, baseFiledir string, info os.Fi
 			BaseFile:       baseFiledir,
 			FrontMatterMap: fm,
 			Rss:            rssFlag,
+			OgImage:        ogImage,
 			RssUpdate:      rssUpdate,
 		}
 		err = tmplt.RenderTemplate(ctx, meta, templatePath, diskPath)

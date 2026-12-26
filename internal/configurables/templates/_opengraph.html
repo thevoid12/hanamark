@@ -14,9 +14,10 @@
 {{- if .FrontMatterMap.description -}}
 {{- $pageDesc = .FrontMatterMap.description -}}
 {{- end -}}
-{{- if .FrontMatterMap.ogimage -}}
-{{- $pageImage = .FrontMatterMap.ogimage -}}
 {{- end -}}
+{{- /* OgImage is the ogImage front matter, already resolved: a relative path becomes the optimized png/jpg */ -}}
+{{- if .OgImage -}}
+{{- $pageImage = .OgImage -}}
 {{- end -}}
 
 {{- if and $baseUrl .DestPageDir -}}
