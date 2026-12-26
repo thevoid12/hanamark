@@ -40,6 +40,7 @@ func ParseFiles(ctx context.Context) error {
 	indexFmMap := make(map[string]model.FrontMatter)    // front matter of _index.md page
 	var listPages []*model.ListPage                     // this has the base file names (folder names) of the pages
 	tagMap := make(map[string][]*model.Tag)             // key is the tag name value is the tag property
+	var rssCandidates []rssCandidate                    // every non-draft rendered page (companions included); filtered by resolveRss later
 	indexMdExists := false                              // track if index.md exists in root
 
 	// trying to implement a mirror tree walker
@@ -256,6 +257,7 @@ func ParseFiles(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
+			rssCandidates = append(rssCandidates, rssCandidate{meta: meta, folder: filepath.Dir(relSourcePath)})
 			if !isCompanionFile {
 				folderName := filepath.Dir(relSourcePath)
 				if folderMetaMap[folderName] == nil {
@@ -271,8 +273,32 @@ func ParseFiles(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	var rssFeedItems []*feeds.Item
+	// rss: every page (not only list page entries) that resolves to rss=true goes into one merged feed.
+	// this has to run before the list pages are rendered: rendering rewrites DestPageDir of the
+	// pages in a list so it is relative to that list page, which would break the feed urls.
+	if viper.GetBool("rss.isRssEnabled") {
+		var rssMetas []*model.PageMeta
+		for _, c := range rssCandidates {
+			enabled, rssErr := resolveRss(ctx, c.meta, c.folder, indexFmMap)
+			if rssErr != nil {
+				return rssErr
+			}
+			if enabled {
+				rssMetas = append(rssMetas, c.meta)
+			}
+		}
+		rssMetas = SortAndLimitRss(rssMetas, viper.GetInt("rss.rssLimit"))
+		for _, line := range AutoRssUpdateWarnings(rssMetas) {
+			fmt.Println(line)
+			l.Warn(line)
+		}
+		rssFeedItems, err = GetRssFeedItems(rssMetas)
+		if err != nil {
+			return err
+		}
+	}
 	// parse the list template
-	rssFeedItems := []*feeds.Item{}
 	newfolderMetaMap := make(map[string][]*model.PageMeta) // key is the folder
 
 	// distribute files and sub-list-pages to their closest parent list page
@@ -328,21 +354,6 @@ func ParseFiles(ctx context.Context) error {
 					lp.TempPath = filepath.Join(templateRootPath, s) // custom template instead of list.html
 				} else {
 					l.Sugar().Errorf("template value in _index.md frontmatter is not a string for list page: %s", lp.Base)
-				}
-			}
-
-			isRssEnabled := viper.GetBool("rss.isRssEnabled")
-			if isRssEnabled {
-				isPresent, _, err = FrontMatterValidator(ctx, "", indexFmMap[lp.Base], model.RSS)
-				if err != nil {
-					return err
-				}
-				if isPresent { // get rss feed items
-					items, rssErr := GetRssFeedItems(newfolderMetaMap[lp.Base])
-					if rssErr != nil {
-						return rssErr
-					}
-					rssFeedItems = append(rssFeedItems, items...)
 				}
 			}
 		}
@@ -406,11 +417,10 @@ func ParseFiles(ctx context.Context) error {
 			l.Info("index.html generated from indexHomepageHtml page: " + pageName)
 		}
 	}
-	// if rss is enabled in Frontmatter we got to render that
-	if len(rssFeedItems) > 0 {
-		// parse rss for the list
+	// the feed is always written when rss is enabled, an empty result gives a valid empty channel
+	if viper.GetBool("rss.isRssEnabled") {
 		var feed *feeds.Feed
-		feed, err = GetRssFeed()
+		feed, err = GetRssFeed(newestRssDate(rssFeedItems))
 		if err != nil {
 			return err
 		}
@@ -537,6 +547,16 @@ func parseMarkDownFile(ctx context.Context, path, baseFiledir string, info os.Fi
 			}
 		}
 
+		rssFlag, err := ParseRssFlag(ctx, path, fm)
+		if err != nil {
+			return nil, err
+		}
+
+		rssUpdate, err := ParseRssUpdate(ctx, path, fm, createdOn, lastModfiedTime, time.Now())
+		if err != nil {
+			return nil, err
+		}
+
 		// Generate markdown with file links
 		generatedHtml, err := ParseMarkdownToHtml(ctx, path)
 		if err != nil {
@@ -590,6 +610,8 @@ func parseMarkDownFile(ctx context.Context, path, baseFiledir string, info os.Fi
 			DestPageDir:    destPath,
 			BaseFile:       baseFiledir,
 			FrontMatterMap: fm,
+			Rss:            rssFlag,
+			RssUpdate:      rssUpdate,
 		}
 		err = tmplt.RenderTemplate(ctx, meta, templatePath, diskPath)
 		if err != nil {

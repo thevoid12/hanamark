@@ -33,11 +33,34 @@ ogImage: "/static/images/opengraph-guide.png"
 | `tags` | array | List of tags | No |
 | `draft` | boolean | If `true`, page is excluded from build | No |
 | `template` | string | Custom template path (relative to templates dir) | No |
-| `rss` | boolean | Include section in RSS feed (for `_index.md` only) | No |
+| `rss` | boolean | Include the page in the RSS feed. On `_index.md` it applies to the whole section; on a single page it applies to that page. The closest level wins, see [RSS Feed](/docs/rss.html) | No |
+| `rss_update` | date or `-1` | Re-announce an already published page in the RSS feed on that date. `-1` follows the updated date (`updated_on`, else file modification time). See [RSS Feed](/docs/rss.html) | No |
 | `title` | string | Custom title for document (overrides H1) | No |
 | `description` | string | Description for meta tags (OpenGraph, Twitter) | No |
 | `ogImage` | string | Custom image URL for social media previews | No |
 | `first_image_preset` | string | Set to `banner` to opt the page's first Markdown image into the banner image preset (eager loading, high fetch priority). Any other value, or omitting the field, uses the default `content` preset | No |
+
+## rss and rss_update
+
+`rss` works on any page, not only on `_index.md`. A page value beats its section's value, and a sub-section beats its parent:
+
+```markdown
+---
+created_on: 2026-09-21
+rss: true
+---
+```
+
+`rss_update` re-announces a page that readers have already seen. The page stays one item in the feed, with a new date, a title like `[updated: 2026-12-25] My post` and a new `guid`:
+
+```markdown
+---
+created_on: 2026-12-03
+rss_update: 2026-12-25
+---
+```
+
+Use `rss_update: -1` to use the page's updated date instead of a fixed date. See [RSS Feed](/docs/rss.html) for the full rules.
 
 ## updated_on
 

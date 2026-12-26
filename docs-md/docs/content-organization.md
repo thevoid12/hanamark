@@ -95,6 +95,8 @@ Companion files are still rendered to HTML (so links to them work), but they are
 
 **Output:** `paper_reading.html` and `paper_reading/mpr.html`, but `blog/index.html` lists only `paper_reading.html`.
 
+Companion files can still be in the [RSS feed](/docs/rss.html). If `blog/_index.md` has `rss: true`, `paper_reading.md` and every file in `paper_reading/` are in the feed. Set `rss: false` on a companion file to keep it out.
+
 ## Linking Between `.md` Files
 
 Write links to other posts using their `.md` source path, and Hanamark rewrites the destination to `.html` at render time:

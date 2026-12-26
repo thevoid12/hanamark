@@ -144,7 +144,6 @@ Hanamark generates pure static HTML by default, but you can add any JavaScript v
 - **Change static path** - Assets must be in `static/` and referenced as `/static/`
 - **Change CSS path** - Must be `static/css/styles.css`
 - **Delete system files** - `_base.html`, `_header.html`, `_footer.html` must exist
-- **Use RSS on single pages** - RSS only works on sections (list pages with `_index.md`)
 - **Skip `_index.md` for lists** - Folders without `_index.md` won't generate list pages
 - **Use relative paths for static assets** - Always use absolute paths like `/static/...`
 

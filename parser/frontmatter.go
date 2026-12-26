@@ -7,8 +7,10 @@ import (
 	"fmt"
 	logs "hanamark/logger"
 	"hanamark/model"
+	"hanamark/util"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/adrg/frontmatter"
 )
@@ -113,4 +115,81 @@ func FrontMatterValidator(ctx context.Context, filePath string, fm map[string]an
 		return false, nil, nil
 	}
 	return true, v, nil
+}
+
+// ParseRssFlag reads the page-level rss key. Absent means false.
+// A value that is not a boolean is a build error naming the file.
+func ParseRssFlag(ctx context.Context, path string, fm map[string]any) (bool, error) {
+	isPresent, val, err := FrontMatterValidator(ctx, path, fm, model.RSS)
+	if err != nil {
+		return false, err
+	}
+	if !isPresent {
+		return false, nil
+	}
+	b, ok := val.(bool)
+	if !ok {
+		return false, fmt.Errorf("rss value in frontmatter must be true or false, got %v for path: %s", val, path)
+	}
+	return b, nil
+}
+
+// ParseRssUpdate reads the page-level `rss_update` key and returns the effective update time.
+// The zero time means the page is not re-announced.
+//
+//	absent             -> zero
+//	a date             -> that date; before created_on is an error; a future date is ignored until that day
+//	-1                 -> follows updatedOn (updated_on, else file mtime); zero if it is not after created_on
+//	anything else      -> error naming the file
+func ParseRssUpdate(ctx context.Context, path string, fm map[string]any, createdOn, updatedOn, now time.Time) (time.Time, error) {
+	isPresent, val, err := FrontMatterValidator(ctx, path, fm, model.RSS_UPDATE)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if !isPresent {
+		return time.Time{}, nil
+	}
+
+	var date time.Time
+	switch v := val.(type) {
+	case int:
+		if v != -1 {
+			return time.Time{}, fmt.Errorf("rss_update must be a date or -1, got %d for path: %s", v, path)
+		}
+		if updatedOn.After(createdOn) {
+			return updatedOn, nil
+		}
+		return time.Time{}, nil
+	case string:
+		if strings.TrimSpace(v) == "-1" {
+			return ParseRssUpdate(ctx, path, map[string]any{string(model.RSS_UPDATE): -1}, createdOn, updatedOn, now)
+		}
+		date, err = util.ParseTimeFlexible(v)
+		if err != nil {
+			return time.Time{}, fmt.Errorf("rss_update must be a date or -1, got %q for path: %s", v, path)
+		}
+	case time.Time:
+		date = v
+	default:
+		return time.Time{}, fmt.Errorf("rss_update must be a date or -1, got %v for path: %s", val, path)
+	}
+
+	if date.Before(createdOn) {
+		return time.Time{}, fmt.Errorf("rss_update %s is before created_on %s for path: %s", date.Format("2006-01-02"), createdOn.Format("2006-01-02"), path)
+	}
+	if date.After(now) {
+		return time.Time{}, nil // not announced until that day
+	}
+	return date, nil
+}
+
+// isRssUpdateAuto reports whether rss_update is set to -1 (int or string), i.e. follows the updated date.
+func isRssUpdateAuto(fm map[string]any) bool {
+	switch v := fm[strings.ToLower(string(model.RSS_UPDATE))].(type) {
+	case int:
+		return v == -1
+	case string:
+		return strings.TrimSpace(v) == "-1"
+	}
+	return false
 }

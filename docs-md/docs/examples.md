@@ -168,7 +168,8 @@ This section will be included in RSS and uses a custom list template.
     "link": "https://example.com",
     "authorName": "Your Name",
     "authorEmailID": "you@example.com",
-    "rssOutputName": "feed.xml"
+    "rssOutputName": "feed.xml",
+    "rssLimit": 15
   },
   "tags": true,
   "sortFilesByCreatedOn": true,

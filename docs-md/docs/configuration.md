@@ -33,7 +33,9 @@ Configuration is stored in `./configurables/config.json`.
     "authorName": "Your Name",
     "authorEmailID": "you@example.com",
     "rssOutputName": "feed.xml",
-    "rssLimit": -1
+    "rssLimit": -1,
+    "updateTitleFormat": "[updated: {{.Date}}] {{.Title}}",
+    "updateDateFormat": "2006-01-02"
   },
   "site": {
     "title": "My Awesome Blog",

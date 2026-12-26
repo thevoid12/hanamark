@@ -23,7 +23,9 @@
     "authorName": "void",
     "authorEmailID": "youremailID@gmail.com",
     "rssOutputName": "feed.xml",
-    "rssLimit": -1
+    "rssLimit": -1,
+    "updateTitleFormat": "[updated: {{.Date}}] {{.Title}}",
+    "updateDateFormat": "2006-01-02"
   },
   "site": {
     "title": "My Site",

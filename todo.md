@@ -39,3 +39,6 @@
 
 
 
+- [ ] rss: configurable updated-title template in config (default `[updated: <date>] <title>`)
+- [ ] FUTURE (design later): most posts have no `updated_on`, so the updated date falls back to file mtime. A front-matter-only edit (tags, title) or a no-op save then updates `rss_update: -1` posts and re-notifies readers, even though readers never see front matter. Fix by hashing the body only (strip front matter) with the file-hash/skip-rerender cache once that lands; a update should fire only when the body hash changes or `updated_on` is set manually.
+- [ ] FUTURE: file hashing so unchanged files are not re-rendered (also the base for the rss update fix above)
